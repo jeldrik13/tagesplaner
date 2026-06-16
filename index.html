@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tagesplaner</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --bg:#ffffff;--surface:#f4f4f8;--surface2:#e8e8f0;
+  --text1:#111118;--text2:#52525e;--text3:#9090a0;
+  --border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);
+  --danger:#e53935;--warning:#e67e22;--success:#27ae60;--info:#2980b9;
+  --radius:10px;--radius-sm:6px;
+  --mono:'SF Mono','Fira Code','Consolas',monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0d0d16;--surface:#16161e;--surface2:#1e1e2a;
+    --text1:#e8e8f0;--text2:#8888a0;--text3:#55556a;
+    --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+    --danger:#f87171;--warning:#fbbf24;--success:#4ade80;--info:#60a5fa;
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text1);min-height:100vh;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:28px 16px 48px}
+.hdr{margin-bottom:22px}
+.hdr-lbl{font-size:10px;letter-spacing:.18em;color:var(--text3);text-transform:uppercase;margin-bottom:5px}
+.hdr h1{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.day-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+.day-btn{padding:10px 12px;border-radius:var(--radius);border:.5px solid var(--border2);background:var(--surface);cursor:pointer;text-align:left;transition:border-color .15s,background .15s;width:100%}
+.day-btn .dn{font-size:13px;font-weight:500;color:var(--text2);transition:color .15s}
+.day-btn .ds{font-size:11px;color:var(--text3);margin-top:2px}
+.day-btn.active .dn{color:var(--ac)}
+.day-btn.active{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--surface))}
+.prog-card{background:var(--surface);border:.5px solid var(--border2);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+.prog-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.prog-stat{font-size:12px;color:var(--text2)}
+.prog-stat .dot{color:var(--danger)}
+.prog-stat strong{color:var(--text1);font-weight:600}
+.prog-stat .sep{margin:0 8px;color:var(--text3)}
+.trig-btn{background:none;border:none;cursor:pointer;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:4px;padding:0;font-family:inherit}
+.prog-track{height:3px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;background:var(--info);transition:width .3s ease,background .3s ease;width:0%}
+.ctrl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tog-wrap{display:flex;align-items:center;gap:8px;cursor:pointer}
+.tog-lbl{font-size:12px;color:var(--text2)}
+.sw{width:36px;height:20px;border-radius:10px;background:var(--surface2);border:.5px solid var(--border2);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.sw.on{background:rgba(230,126,34,.18);border-color:var(--warning)}
+.sw-th{width:16px;height:16px;border-radius:50%;background:var(--text3);position:absolute;top:2px;left:2px;transition:left .2s,background .2s;pointer-events:none}
+.sw.on .sw-th{left:18px;background:var(--warning)}
+.btn-row{display:flex;gap:6px;margin-bottom:12px}
+.sec-btn{background:none;border:.5px solid var(--border2);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px;font-family:inherit;transition:background .15s;white-space:nowrap}
+.sec-btn:hover{background:var(--surface)}
+.sec-btn.success-flash{color:var(--success);border-color:var(--success)}
+.sync-note{font-size:11px;color:var(--text3);margin-bottom:12px;padding:8px 12px;background:var(--surface);border-radius:var(--radius-sm);border:.5px solid var(--border);line-height:1.5}
+.blocks{display:flex;flex-direction:column;gap:5px}
+.block{display:flex;align-items:flex-start;gap:12px;padding:10px 14px;border-radius:0 var(--radius) var(--radius) 0;border-top:.5px solid var(--border);border-right:.5px solid var(--border);border-bottom:.5px solid var(--border);border-left:3px solid var(--pc);background:var(--surface);cursor:pointer;transition:opacity .15s;user-select:none;-webkit-tap-highlight-color:transparent}
+.block.noclk{cursor:default}
+.block.chk{opacity:.38}
+.cb{width:18px;height:18px;border-radius:4px;border:.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px;background:var(--bg);transition:background .15s,border-color .15s}
+.cb.on{background:rgba(39,174,96,.15);border-color:var(--success)}
+.btime{font-family:var(--mono);font-size:11px;color:var(--text3);flex-shrink:0;padding-top:2px}
+.blbl{font-size:14px;color:var(--text1)}
+.blbl.stk{text-decoration:line-through;color:var(--text3)}
+.blbl.wlbl{font-weight:600;color:var(--info)}
+.bdur{font-size:11px;color:var(--text3);flex-shrink:0;margin-left:auto;padding-top:2px}
+.bhint{font-size:11px;color:var(--text2);margin-top:5px;padding-left:8px;border-left:2px solid var(--border2);line-height:1.5}
+.bmin{font-size:11px;color:var(--warning);margin-top:4px;display:flex;align-items:center;gap:4px}
+.done-badge{font-size:12px;color:var(--success);font-weight:600;display:none}
+.done-badge.show{display:inline}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:.5px solid var(--border)}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
+.leg-dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="hdr-lbl">/struktur</div>
+    <h1>Tagesplaner</h1>
+  </div>
+  <div class="day-grid" id="dayGrid"></div>
+  <div class="prog-card">
+    <div class="prog-row">
+      <div class="prog-stat">
+        <span class="dot">●</span>&nbsp;Pflicht:&nbsp;<strong id="pflichtC">0/0</strong>
+        <span class="sep">|</span>Gesamt:&nbsp;<span id="totalC">0/0</span>
+        <span class="done-badge" id="doneBadge">&nbsp;✓ Alle erledigt</span>
+      </div>
+      <button class="trig-btn" id="trigBtn">
+        <i class="ti ti-arrow-right"></i>&nbsp;Trigger
+      </button>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+  <div class="ctrl-row">
+    <div class="tog-wrap" id="badToggle">
+      <div class="sw" id="badSw"><div class="sw-th"></div></div>
+      <span class="tog-lbl">Schlechter-Tag-Modus</span>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="sec-btn" id="copyBtn"><i class="ti ti-copy"></i>&nbsp;Code kopieren</button>
+    <button class="sec-btn" id="pasteBtn"><i class="ti ti-clipboard"></i>&nbsp;Code einfügen</button>
+    <button class="sec-btn" id="rstBtn" style="margin-left:auto"><i class="ti ti-refresh"></i>&nbsp;Zurücksetzen</button>
+  </div>
+  <div class="sync-note" id="syncNote" style="display:none"></div>
+  <div class="blocks" id="blocks"></div>
+  <div class="legend">
+    <div class="leg-item"><span class="leg-dot" style="background:var(--danger)"></span>Pflicht</div>
+    <div class="leg-item"><span class="leg-dot" style="background:var(--warning)"></span>Wichtig</div>
+    <div class="leg-item"><span class="leg-dot" style="background:var(--success)"></span>Optional</div>
+    <div class="leg-item"><span class="leg-dot" style="background:var(--info)"></span>Dienst</div>
+  </div>
+</div>
+
+<script>
+(function(){
+var DAYS=[
+  {id:'frei',name:'Freier Tag',sub:'Volle Struktur',ac:'#22C55E'},
+  {id:'tag', name:'Tagdienst',  sub:'10–18 Uhr',      ac:'#60A5FA'},
+  {id:'lang',name:'Langdienst', sub:'Abfahrt 13 Uhr',  ac:'#FB923C'},
+  {id:'nach',name:'Nach-Dienst',sub:'Heimkehr ~10 Uhr', ac:'#C084FC'},
+];
+var PC={red:'var(--danger)',yellow:'var(--warning)',green:'var(--success)',work:'var(--info)'};
+var S={
+  frei:[
+    {id:'f1',   t:'08:30',l:'Meditation + Affirmationen',d:'20 min',p:'red',m:'5 min',h:'Augen auf → Matte, kein Handy zuerst'},
+    {id:'fplan',t:'08:50',l:'Tagesplanung — Tag durchdenken, To-Dos notieren',d:'10 min',p:'yellow',m:'3 min',h:'Was braucht heute Aufmerksamkeit? Offene Punkte, Einkauf, Termine — kurz notieren, dann loslegen'},
+    {id:'f2',   t:'09:00',l:'Sport / Yoga',d:'45–60 min',p:'red',m:'15 min Yoga',h:'Tagesplanung fertig → direkt Klamotten an'},
+    {id:'f3',   t:'10:00',l:'Frühstück',d:'30 min',p:'yellow',m:null,h:null},
+    {id:'f4',   t:'10:30',l:'Projekt — Deep Work I',d:'90 min',p:'red',m:'30 min',h:'Frühstück fertig → Laptop auf, Handy stumm'},
+    {id:'f5',   t:'12:00',l:'Haushalt / Einkaufen / To-Dos',d:'60 min',p:'yellow',m:null,h:null},
+    {id:'f6',   t:'13:00',l:'Kochen + Mittagessen',d:'60 min',p:'yellow',m:null,h:null},
+    {id:'f7',   t:'14:00',l:'Projekt — Deep Work II',d:'90 min',p:'red',m:'30 min',h:'Mittagessen fertig → 2. Arbeitsblock starten'},
+    {id:'f8',   t:'15:30',l:'Lesen / Blinkist',d:'30 min',p:'green',m:null,h:null},
+    {id:'f9',   t:'16:00',l:'Soziale Interaktion — mind. 1 Gespräch mit Fremden',d:'2–3 h',p:'red',m:'10 min draußen, 1 kurze Konversation',h:'16:00 → Jacke an, Tür auf. Café / Markt / Park — nicht zuhause auf Kontakt warten'},
+    {id:'f10',  t:'19:00',l:'Kochen Abendessen',d:'45 min',p:'yellow',m:null,h:null},
+    {id:'f11',  t:'20:00',l:'Musik / Freestyle',d:'offen',p:'green',m:null,h:null},
+    {id:'fmed', t:'21:00',l:'Medienkonsum-Limit eingehalten? (max. 60 min)',d:'—',p:'yellow',m:null,h:'Social Media + YouTube + Kleinanzeigen zusammen max. 60 min. Haken = Limit eingehalten.'},
+  ],
+  tag:[
+    {id:'t1',   t:'08:30',l:'Meditation + Affirmationen',d:'15 min',p:'red',m:'5 min',h:'Augen auf → Matte, kein Handy'},
+    {id:'tplan',t:'08:45',l:'Tagesplanung — Tag durchdenken, To-Dos notieren',d:'5 min',p:'yellow',m:'2 min',h:'Was braucht heute noch Aufmerksamkeit? Kurz notieren — dann in den Tag'},
+    {id:'t2',   t:'08:50',l:'Sport / Yoga',d:'30 min',p:'red',m:'10 min',h:'Tagesplanung fertig → direkt Klamotten an'},
+    {id:'t3',   t:'09:20',l:'Frühstück',d:'20 min',p:'yellow',m:null,h:null},
+    {id:'t4',   t:'09:40',l:'Projekt — Mini-Block',d:'15 min',p:'yellow',m:null,h:'Frühstück fertig → 1 offene Task öffnen'},
+    {id:'t5',   t:'10:00',l:'DIENST',d:'8 h',p:'work',m:null,h:null},
+    {id:'t6',   t:'18:15',l:'Soziale Interaktion — mind. 1 Gespräch mit Fremden',d:'30–60 min',p:'red',m:'1 kurze Konversation',h:'Dienst-Ende → nicht direkt nach Hause — erst Café oder Supermarkt anlaufen'},
+    {id:'t7',   t:'19:15',l:'Kochen Abendessen',d:'45 min',p:'yellow',m:null,h:null},
+    {id:'t8',   t:'20:00',l:'Projekt — Abend-Block',d:'45–60 min',p:'red',m:'20 min',h:'Essen fertig → Laptop auf'},
+    {id:'tmed', t:'21:00',l:'Medienkonsum-Limit eingehalten? (max. 60 min)',d:'—',p:'yellow',m:null,h:'Social Media + YouTube + Kleinanzeigen zusammen max. 60 min. Haken = Limit eingehalten.'},
+    {id:'t9',   t:'21:30',l:'Lesen / Musik / Winddown',d:'offen',p:'green',m:null,h:null},
+  ],
+  lang:[
+    {id:'l1',   t:'08:30',l:'Meditation + Affirmationen',d:'20 min',p:'red',m:'5 min',h:'Augen auf → Matte, kein Handy'},
+    {id:'lplan',t:'08:50',l:'Tagesplanung — Tag durchdenken, To-Dos notieren',d:'10 min',p:'yellow',m:'3 min',h:'Was muss vor dem Dienst noch erledigt werden? Kurz notieren'},
+    {id:'l2',   t:'09:00',l:'Sport / Yoga',d:'45 min',p:'red',m:'15 min',h:'Tagesplanung fertig → Klamotten an'},
+    {id:'l3',   t:'09:45',l:'Frühstück',d:'30 min',p:'yellow',m:null,h:null},
+    {id:'l4',   t:'10:15',l:'Projekt — Deep Work',d:'90 min',p:'red',m:'45 min',h:'Frühstück fertig → Laptop auf — letzter Block vor Dienst'},
+    {id:'l5',   t:'11:45',l:'Soziale Interaktion — kurz raus',d:'45 min',p:'red',m:'1 Gespräch beim Einkauf',h:'11:45 → Jacke an — Café oder kurzer Spaziergang, mind. 1 Gespräch'},
+    {id:'l6',   t:'12:30',l:'Kochen + Mittagessen',d:'30 min',p:'yellow',m:null,h:null},
+    {id:'l7',   t:'13:00',l:'DIENST (→ 10 Uhr nächster Tag)',d:'~21 h',p:'work',m:null,h:null},
+  ],
+  nach:[
+    {id:'n1',   t:'10:00',l:'Heimkehr + kurze Routine',d:'15 min',p:'yellow',m:null,h:null},
+    {id:'n2',   t:'10:30',l:'Erholung / Schlaf — Priorität #1',d:'3–4 h',p:'red',m:null,h:'Erholung nach Langdienst ist Leistung — kein Schuldgefühl'},
+    {id:'n3',   t:'14:00',l:'Kurze Meditation',d:'10 min',p:'yellow',m:null,h:null},
+    {id:'nplan',t:'14:10',l:'Tagesplanung — was ist heute noch möglich?',d:'5 min',p:'yellow',m:null,h:'Realistisch einschätzen: wie viel Energie ist noch da? Plan entsprechend anpassen'},
+    {id:'n4',   t:'14:30',l:'Essen + Spaziergang / Bewegung',d:'60 min',p:'yellow',m:null,h:null},
+    {id:'n5',   t:'16:00',l:'Projekt — wenn Energie vorhanden',d:'30–60 min',p:'green',m:null,h:null},
+    {id:'n6',   t:'17:00',l:'Soziale Interaktion / Freestyle',d:'offen',p:'green',m:null,h:null},
+    {id:'nmed', t:'20:00',l:'Medienkonsum-Limit eingehalten? (max. 60 min)',d:'—',p:'yellow',m:null,h:'Social Media + YouTube + Kleinanzeigen zusammen max. 60 min. Haken = Limit eingehalten.'},
+    {id:'n7',   t:'20:30',l:'Früh schlafen gehen',d:'—',p:'yellow',m:null,h:'Morgen beginnt heute Abend'},
+  ],
+};
+
+var day='frei',ck={},bad=false,hints=false;
+var KD='tp_day',KC='tp_ck',KT='tp_date';
+
+function todayStr(){var n=new Date();return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();}
+
+function loadState(){
+  try{
+    if(localStorage.getItem(KT)===todayStr()){
+      var d=localStorage.getItem(KD),c=localStorage.getItem(KC);
+      if(d)day=d;if(c)ck=JSON.parse(c);
+    }else{
+      ck={};var d2=localStorage.getItem(KD);if(d2)day=d2;
+    }
+  }catch(e){}
+}
+function saveState(){
+  try{
+    localStorage.setItem(KD,day);
+    localStorage.setItem(KC,JSON.stringify(ck));
+    localStorage.setItem(KT,todayStr());
+  }catch(e){}
+}
+
+function makeCode(){
+  var ids=Object.keys(ck).filter(function(k){return ck[k];});
+  return day+'|'+ids.join(',');
+}
+function applyCode(code){
+  try{
+    var parts=code.trim().split('|');
+    var valid=DAYS.map(function(d){return d.id;});
+    if(parts[0]&&valid.indexOf(parts[0])>-1)day=parts[0];
+    ck={};
+    if(parts[1])parts[1].split(',').forEach(function(id){if(id)ck[id]=true;});
+    saveState();render();return true;
+  }catch(e){return false;}
+}
+
+function showNote(msg,ok){
+  var el=document.getElementById('syncNote');
+  el.textContent=msg;
+  el.style.display='block';
+  el.style.color=ok?'var(--success)':'var(--text3)';
+  clearTimeout(el._t);
+  el._t=setTimeout(function(){el.style.display='none';},3000);
+}
+
+function flashBtn(id,html,origHtml){
+  var b=document.getElementById(id);
+  b.classList.add('success-flash');
+  b.innerHTML=html;
+  setTimeout(function(){b.classList.remove('success-flash');b.innerHTML=origHtml;},2000);
+}
+
+var dg=document.getElementById('dayGrid');
+var bl=document.getElementById('blocks');
+var pcEl=document.getElementById('pflichtC');
+var tcEl=document.getElementById('totalC');
+var pf=document.getElementById('progFill');
+var db=document.getElementById('doneBadge');
+var tb=document.getElementById('trigBtn');
+var btog=document.getElementById('badToggle');
+var bsw=document.getElementById('badSw');
+var rst=document.getElementById('rstBtn');
+var cpyBtn=document.getElementById('copyBtn');
+var pstBtn=document.getElementById('pasteBtn');
+
+DAYS.forEach(function(d){
+  var b=document.createElement('button');
+  b.className='day-btn';b.id='dpd-'+d.id;
+  b.style.setProperty('--ac',d.ac);
+  b.innerHTML='<div class="dn">'+d.name+'</div><div class="ds">'+d.sub+'</div>';
+  b.onclick=function(){day=d.id;ck={};saveState();render();};
+  dg.appendChild(b);
+});
+
+tb.onclick=function(){
+  hints=!hints;
+  tb.innerHTML=hints?'<i class="ti ti-arrow-down"></i>&nbsp;Trigger':'<i class="ti ti-arrow-right"></i>&nbsp;Trigger';
+  render();
+};
+btog.onclick=function(){bad=!bad;bad?bsw.classList.add('on'):bsw.classList.remove('on');render();};
+rst.onclick=function(){ck={};saveState();render();};
+
+cpyBtn.onclick=function(){
+  var code=makeCode();
+  var orig='<i class="ti ti-copy"></i>&nbsp;Code kopieren';
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(code).then(function(){
+      flashBtn('copyBtn','<i class="ti ti-check"></i>&nbsp;Kopiert!',orig);
+      showNote('Code in Zwischenablage — auf anderem Gerät auf "Code einfügen" tippen.',true);
+    });
+  }else{
+    prompt('Sync-Code (kopieren):',code);
+  }
+};
+
+pstBtn.onclick=function(){
+  var code=prompt('Sync-Code einfügen:');
+  if(!code)return;
+  var ok=applyCode(code);
+  if(ok)showNote('Zustand übernommen.',true);
+  else showNote('Ungültiger Code.',false);
+};
+
+function render(){
+  var blocks=S[day]||[];
+  var pflicht=blocks.filter(function(b){return b.p==='red';});
+  var checkable=blocks.filter(function(b){return b.p!=='work';});
+  var dp=pflicht.filter(function(b){return ck[b.id];}).length;
+  var dt=checkable.filter(function(b){return ck[b.id];}).length;
+  var allDone=dp===pflicht.length&&pflicht.length>0;
+  var pct=pflicht.length?Math.round(dp/pflicht.length*100):0;
+
+  DAYS.forEach(function(d){
+    var el=document.getElementById('dpd-'+d.id);
+    el.style.setProperty('--ac',d.ac);
+    if(d.id===day)el.classList.add('active');else el.classList.remove('active');
+  });
+
+  pcEl.textContent=dp+'/'+pflicht.length;
+  tcEl.textContent=dt+'/'+checkable.length;
+  pf.style.width=pct+'%';
+  pf.style.background=allDone?'var(--success)':'var(--info)';
+  allDone?db.classList.add('show'):db.classList.remove('show');
+
+  bl.innerHTML='';
+  blocks.forEach(function(b){
+    var isW=b.p==='work',isC=!!ck[b.id];
+    var el=document.createElement('div');
+    el.className='block'+(isW?' noclk':'')+(isC?' chk':'');
+    el.style.setProperty('--pc',PC[b.p]||'var(--border2)');
+    var h='';
+    if(!isW){
+      h+='<div class="cb'+(isC?' on':'')+'">'+( isC?'<i class="ti ti-check" style="font-size:12px;color:var(--success)"></i>':'')+'</div>';
+    }else{
+      h+='<div style="width:18px;flex-shrink:0"></div>';
+    }
+    h+='<div style="flex:1;min-width:0">';
+    h+='<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">';
+    h+='<div style="display:flex;align-items:baseline;gap:8px;min-width:0;flex:1">';
+    h+='<span class="btime">'+b.t+'</span>';
+    h+='<span class="blbl'+(isC?' stk':'')+(isW?' wlbl':'')+'">'+b.l+'</span>';
+    h+='</div><span class="bdur">'+b.d+'</span></div>';
+    if(hints&&b.h&&!isC)h+='<div class="bhint">'+b.h+'</div>';
+    if(bad&&b.m&&!isC)h+='<div class="bmin"><i class="ti ti-bolt" style="font-size:11px"></i>&nbsp;'+b.m+'</div>';
+    h+='</div>';
+    el.innerHTML=h;
+    if(!isW){el.onclick=function(){ck[b.id]=!ck[b.id];saveState();render();};}
+    bl.appendChild(el);
+  });
+}
+
+loadState();
+render();
+})();
+</script>
+</body>
+</html>
